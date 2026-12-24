@@ -1,4 +1,5 @@
 using Jellyfin.Plugin.JellyBitrateGuard.Configuration;
+using Jellyfin.Plugin.JellyBitrateGuard.Network;
 using Jellyfin.Plugin.JellyBitrateGuard.Streams;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
@@ -20,6 +21,7 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton(config);
         serviceCollection.AddSingleton<ClientResolver>();
         serviceCollection.AddSingleton<IMediaSourceResolver, MediaSourceResolver>();
+        serviceCollection.AddSingleton<UploadSpeedTest>();
         AddGuard(serviceCollection, TimeProvider.System, () => config().IdleTimeout);
         serviceCollection.AddHostedService<PlaybackReports>();
     }

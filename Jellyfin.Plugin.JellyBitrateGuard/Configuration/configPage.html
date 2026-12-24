@@ -21,6 +21,12 @@
                         <input is="emby-input" id="LimitMbps" type="number" min="0" step="any" required label="Total limit (Mbps)">
                         <div class="fieldDescription">Shared by all streams. 0 turns the limit off. Set it a little below your real upload speed, because peaks exceed the average.</div>
                     </div>
+                    <div class="verticalSection">
+                        <button is="emby-button" type="button" id="jbgSpeedTest" class="raised"><span>Measure upload speed</span></button>
+                        <div class="fieldDescription">The server sends test data to speed.cloudflare.com for about 11 seconds. Running streams slow the test down and are slowed down by it.</div>
+                        <p id="jbgSpeedResult" aria-live="polite" hidden></p>
+                        <button is="emby-button" type="button" id="jbgUseSuggestion" class="raised" style="display: none"><span></span></button>
+                    </div>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input is="emby-checkbox" id="IgnoreLocalNetwork" type="checkbox">
@@ -97,6 +103,50 @@
                     timer = setInterval(refresh, 5000);
                 });
                 page.addEventListener('pagehide', stop);
+
+                function showSpeed(text, suggestion) {
+                    var result = field('jbgSpeedResult');
+                    result.textContent = text;
+                    result.hidden = false;
+                    var use = field('jbgUseSuggestion');
+                    // The button styles override the hidden attribute.
+                    use.style.display = suggestion ? '' : 'none';
+                    use.dataset.mbps = suggestion || '';
+                    use.querySelector('span').textContent = suggestion ? 'Use ' + suggestion.toLocaleString() + ' Mbps as the limit' : '';
+                }
+
+                field('jbgSpeedTest').addEventListener('click', function () {
+                    var button = field('jbgSpeedTest');
+                    button.disabled = true;
+                    showSpeed('Measuring, this takes about 11 seconds.', null);
+                    ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('JellyBitrateGuard/SpeedTest'), dataType: 'json' }).then(function (speed) {
+                        // A margin below the measured speed, because stream peaks exceed their average.
+                        var target = speed.Upload * 0.8 / 1000000;
+                        var suggestion = target >= 10 ? Math.floor(target) : Math.floor(target * 10) / 10;
+                        var text = 'Upload speed: ' + mbps(speed.Upload) + '.';
+                        if (speed.InUse > 0) {
+                            text += ' Streams used about ' + mbps(speed.InUse) + ' during the test, so the real speed is likely higher.';
+                        }
+
+                        showSpeed(text, suggestion > 0 ? suggestion : null);
+                    }, function (response) {
+                        var fallback = 'The upload speed could not be measured.';
+                        var problem = response && typeof response.json === 'function' ? response.json() : Promise.reject();
+                        return problem.then(function (body) {
+                            var detail = body && (body.detail || body.Detail);
+                            showSpeed(detail ? fallback + ' ' + detail : fallback, null);
+                        }, function () {
+                            showSpeed(fallback, null);
+                        });
+                    }).finally(function () {
+                        button.disabled = false;
+                    });
+                });
+
+                field('jbgUseSuggestion').addEventListener('click', function () {
+                    field('LimitMbps').value = field('jbgUseSuggestion').dataset.mbps;
+                    showSpeed(field('jbgSpeedResult').textContent + ' Save to apply the new limit.', null);
+                });
                 field('IgnoreLocalNetwork').addEventListener('change', refresh);
 
                 field('JellyBitrateGuardForm').addEventListener('submit', function (event) {

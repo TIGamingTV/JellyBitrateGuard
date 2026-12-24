@@ -1,3 +1,5 @@
+<img src="images/icon.png" alt="" width="128" align="right">
+
 # JellyBitrateGuard
 
 A Jellyfin plugin with one job: limit active streams by their total bitrate, first come, first served. When the available bitrate is used up, no further stream can start.
@@ -17,7 +19,15 @@ Requires Jellyfin 12.0 or newer.
    ```
 
 2. Install **JellyBitrateGuard** from the catalog and restart Jellyfin.
-3. Open the plugin's settings and set the total limit. **The limit is off until you do.** Choose a value a little below your real upload speed, because peaks exceed the average.
+3. Open the plugin's settings and set the total limit. **The limit is off until you do.** Choose a value a little below your real upload speed, because peaks exceed the average. **Measure upload speed** finds that speed for you and suggests 80% of it.
+
+## Measuring the upload speed
+
+Streams to remote viewers are limited by the server's upload speed, so that is what the button on the settings page measures. The server sends random data to `speed.cloudflare.com` over 4 connections for about 11 seconds and reports the rate, ignoring the first 3 seconds. Nothing is sent until you press the button.
+
+- Run it while nothing is playing. Running streams slow the test down and are slowed down by it.
+- The result is the speed to Cloudflare's nearest location. Viewers far away or on slow connections may get less.
+- A VPN or proxy that the server's own traffic goes through is measured too.
 
 ## Settings
 

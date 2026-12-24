@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- New button on the settings page that measures the server's upload speed and suggests a limit
+- Icon and cover image for the plugin catalog
+
 ## 0.1.0
 
 First release, for Jellyfin 12.x.

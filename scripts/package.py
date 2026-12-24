@@ -25,6 +25,8 @@ PLUGIN = {
     "A new stream starts only if its full bitrate fits in what is left. Running streams are never cut off.",
     "owner": "TIGamingTV",
     "category": "General",
+    # Jellyfin downloads this once per file name, so a changed image needs a new name.
+    "imageUrl": "https://raw.githubusercontent.com/TIGamingTV/JellyBitrateGuard/main/images/cover.png",
 }
 
 

@@ -6,6 +6,7 @@
     "description": "One shared bitrate budget for the whole server, first come, first served. A new stream starts only if its full bitrate fits in what is left. Running streams are never cut off.",
     "owner": "TIGamingTV",
     "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/TIGamingTV/JellyBitrateGuard/main/images/cover.png",
     "versions": [
       {
         "version": "0.1.0.0",
