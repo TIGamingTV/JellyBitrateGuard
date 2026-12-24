@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/TIGamingTV/JellyBitrateGuard/main/images/cover.png",
     "versions": [
       {
+        "version": "0.2.0.0",
+        "changelog": "- New button on the settings page that measures the server's upload speed and suggests a limit\n- Icon and cover image for the plugin catalog",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/TIGamingTV/JellyBitrateGuard/releases/download/v0.2.0/jellybitrateguard_0.2.0.0.zip",
+        "checksum": "0ee6252f6e611d0f4b6e92773272d3a9",
+        "timestamp": "2026-12-24T23:49:35Z"
+      },
+      {
         "version": "0.1.0.0",
         "changelog": "First release, for Jellyfin 12.x.\n\n- One shared bitrate limit for all streams, first come, first served\n- Versions that do not fit are removed before playback, and apps get a rate limit error if none fit\n- A stream that does not fit is refused with 429, even when several start at the same moment\n- Slots are freed at once on a normal stop, or after a timeout when a client disappears\n- Settings page with the limit, live usage and an opt-in setting to ignore local devices",
         "targetAbi": "12.0.0.0",
