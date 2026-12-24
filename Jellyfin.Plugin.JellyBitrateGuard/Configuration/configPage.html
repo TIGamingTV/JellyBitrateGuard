@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JellyBitrateGuard</title>
+</head>
+<body>
+    <div id="JellyBitrateGuardPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <h2 class="sectionTitle">JellyBitrateGuard</h2>
+
+                <div class="verticalSection">
+                    <h3 id="jbgSummary" aria-live="polite">Loading usage</h3>
+                    <ul id="jbgStreams"></ul>
+                    <p id="jbgProxyWarning" role="alert" hidden></p>
+                </div>
+
+                <form id="JellyBitrateGuardForm">
+                    <div class="inputContainer">
+                        <input is="emby-input" id="LimitMbps" type="number" min="0" step="any" required label="Total limit (Mbps)">
+                        <div class="fieldDescription">Shared by all streams. 0 turns the limit off. Set it a little below your real upload speed, because peaks exceed the average.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input is="emby-checkbox" id="IgnoreLocalNetwork" type="checkbox">
+                            <span>Ignore devices on the local network</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Behind a reverse proxy, first add the proxy under Dashboard &gt; Networking &gt; Known proxies. Otherwise Jellyfin cannot tell local viewers from remote ones.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" id="UnknownBitrateMbps" type="number" min="0.1" step="any" required label="Bitrate for unknown streams (Mbps)">
+                        <div class="fieldDescription">Counted when Jellyfin does not know the bitrate, such as for some live TV.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" id="IdleTimeoutSeconds" type="number" min="60" max="3600" step="1" required label="Timeout for silent clients (seconds)">
+                        <div class="fieldDescription">A slot is freed at once on a normal stop. This applies when a client disappears without one.</div>
+                    </div>
+                    <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+                </form>
+            </div>
+        </div>
+
+        <script type="text/javascript">
+            (function () {
+                var pluginId = '5d0c1f0b-8a3e-4c57-9b0e-6f2f8a7c41de';
+                var page = document.querySelector('#JellyBitrateGuardPage');
+                var field = function (id) { return page.querySelector('#' + id); };
+                var numbers = ['LimitMbps', 'UnknownBitrateMbps', 'IdleTimeoutSeconds'];
+                var timer = null;
+
+                function mbps(bitrate) {
+                    return (bitrate / 1000000).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' Mbps';
+                }
+
+                function showUsage(usage) {
+                    field('jbgSummary').textContent = usage.Limit > 0
+                        ? mbps(usage.Used) + ' of ' + mbps(usage.Limit) + ' in use'
+                        : mbps(usage.Used) + ' in use, no limit set';
+
+                    // Names come from clients, so they are only ever set as text.
+                    var list = field('jbgStreams');
+                    list.replaceChildren();
+                    usage.Streams.forEach(function (stream) {
+                        var row = document.createElement('li');
+                        row.textContent = stream.Name + ' (' + mbps(stream.Bitrate) + (stream.IdleSeconds >= 60 ? ', silent for ' + stream.IdleSeconds + ' s' : '') + ')';
+                        list.appendChild(row);
+                    });
+
+                    var warning = field('jbgProxyWarning');
+                    var ignoresLocal = field('IgnoreLocalNetwork').checked;
+                    warning.hidden = !(usage.SawUnknownProxy || (ignoresLocal && !usage.HasKnownProxies));
+                    warning.textContent = usage.SawUnknownProxy
+                        ? 'Requests arrive through a proxy that Jellyfin does not know. They all count towards the limit, including local ones, until you add the proxy to the known proxies and restart Jellyfin.'
+                        : 'No known proxies are set. If you use a reverse proxy, add it to the known proxies before ignoring local devices.';
+                }
+
+                function refresh() {
+                    ApiClient.getJSON(ApiClient.getUrl('JellyBitrateGuard/Usage')).then(showUsage, function () {
+                        field('jbgSummary').textContent = 'Usage is not available right now';
+                    });
+                }
+
+                function stop() {
+                    clearInterval(timer);
+                    timer = null;
+                }
+
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        numbers.forEach(function (id) { field(id).value = config[id]; });
+                        field('IgnoreLocalNetwork').checked = config.IgnoreLocalNetwork;
+                        refresh();
+                    }).finally(function () { Dashboard.hideLoadingMsg(); });
+                    stop();
+                    timer = setInterval(refresh, 5000);
+                });
+                page.addEventListener('pagehide', stop);
+                field('IgnoreLocalNetwork').addEventListener('change', refresh);
+
+                field('JellyBitrateGuardForm').addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                        numbers.forEach(function (id) { config[id] = Number(field(id).value); });
+                        config.IgnoreLocalNetwork = field('IgnoreLocalNetwork').checked;
+                        return ApiClient.updatePluginConfiguration(pluginId, config);
+                    }).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                        refresh();
+                    }, function () {
+                        Dashboard.hideLoadingMsg();
+                        Dashboard.alert('The settings could not be saved.');
+                    });
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

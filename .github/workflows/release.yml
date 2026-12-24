@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check that the tag matches the project version
+        run: |
+          version="$(python3 scripts/package.py version)"
+          if [ "$GITHUB_REF_NAME" != "v${version%.0}" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match project version $version"
+            exit 1
+          fi
+
+      - name: Test
+        run: dotnet test -c Release
+
+      - name: Package
+        run: |
+          dotnet publish Jellyfin.Plugin.JellyBitrateGuard -c Release -o artifacts/build
+          python3 scripts/package.py zip artifacts/build artifacts/release
+
+      - name: Publish the release
+        run: gh release create "$GITHUB_REF_NAME" artifacts/release/*.zip --verify-tag --title "$GITHUB_REF_NAME" --notes-file artifacts/release/notes.md
+
+      # Last, so the catalog never points to a file that does not exist yet.
+      - name: Update the plugin catalog
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 scripts/package.py manifest artifacts/release
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "Add ${GITHUB_REF_NAME} to the plugin catalog"
+          git push origin main

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Jellyfin.Plugin.JellyBitrateGuard.Tests/Jellyfin.Plugin.JellyBitrateGuard.Tests.csproj" />
+  <Project Path="Jellyfin.Plugin.JellyBitrateGuard/Jellyfin.Plugin.JellyBitrateGuard.csproj" />
+</Solution>
